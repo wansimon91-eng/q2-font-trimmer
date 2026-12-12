@@ -1,12 +1,19 @@
 import { buildCharset } from './charsets.js';
+import { LANGS, STRINGS, t } from './i18n.js';
 import { inspectFont, subsetTTF } from './ttf-subsetter.js';
 
 const $ = (id) => document.getElementById(id);
+
+let currentLang = localStorage.getItem('q2ft_lang') || 'en';
+if (!STRINGS[currentLang]) currentLang = 'en';
 
 let loadedBuffer = null;
 let loadedName = '';
 let loadedInfo = null;
 let lastOutputBytes = null;
+let lastStats = null;
+let lastDurationMs = 0;
+let lastScanStats = null;
 let previewFontCounter = 0;
 
 function fmtBytes(n) {
@@ -25,18 +32,97 @@ function showError(msg) {
   }
 }
 
+function applyLanguage(lang) {
+  currentLang = STRINGS[lang] ? lang : 'en';
+  localStorage.setItem('q2ft_lang', currentLang);
+  document.documentElement.lang = currentLang;
+  document.title = t(currentLang, 'pageTitle');
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = t(currentLang, el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+    el.innerHTML = t(currentLang, el.dataset.i18nHtml);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(currentLang, el.dataset.i18nPlaceholder);
+  });
+
+  // Update preview default text only if user hasn't edited it to something custom
+  const prevInput = $('customPreviewText');
+  const allDefaults = Object.values(STRINGS).map((s) => s.previewInputDefault);
+  if (allDefaults.includes(prevInput.value)) {
+    prevInput.value = t(currentLang, 'previewInputDefault');
+  }
+
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.lang === currentLang);
+  });
+
+  renderFaceMeta();
+  renderResultSummary();
+  if (lastScanStats) {
+    $('scanNote').textContent = t(currentLang, 'scanDone', lastScanStats);
+  }
+}
+
+function initLangBar() {
+  const bar = $('langBar');
+  bar.innerHTML = '';
+  for (const item of LANGS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'lang-btn';
+    btn.dataset.lang = item.code;
+    btn.textContent = item.label;
+    btn.addEventListener('click', () => applyLanguage(item.code));
+    bar.appendChild(btn);
+  }
+}
+
 function renderFaceMeta() {
   if (!loadedInfo) return;
   const idx = parseInt($('faceSelect').value || '0', 10);
   const f = loadedInfo.faces[idx] || loadedInfo.faces[0];
-  const ratioNote = f.spanRatio > 1.24 ? '偏小，建議開啟 Auto 校正' : '接近 Q2 原生比例';
+  const ratioNote = f.spanRatio > 1.24 ? t(currentLang, 'metaSmallNote') : t(currentLang, 'metaNativeNote');
   $('fontMeta').innerHTML = [
-    `<span>字體：<strong>${f.name}</strong></span>`,
-    `<span>字形數：${f.numGlyphs.toLocaleString()}</span>`,
-    `<span>Unicode：${f.numCodepoints.toLocaleString()}</span>`,
-    `<span>UPM：${f.upm}（比例 ${f.spanRatio.toFixed(2)}× · ${ratioNote}）</span>`,
-    `<span>繁體：${f.hasTrad ? '✅' : '⚠️ 缺字'} · 簡體：${f.hasSimp ? '✅' : '⚠️ 缺字'}</span>`,
+    `<span>${t(currentLang, 'metaFont')} <strong>${f.name}</strong></span>`,
+    `<span>${t(currentLang, 'metaGlyphs')} ${f.numGlyphs.toLocaleString()}</span>`,
+    `<span>${t(currentLang, 'metaUnicode')} ${f.numCodepoints.toLocaleString()}</span>`,
+    `<span>UPM ${f.upm} (${f.spanRatio.toFixed(2)}× · ${ratioNote})</span>`,
+    `<span>${t(currentLang, 'metaTrad')} ${f.hasTrad ? '✅' : t(currentLang, 'metaMissing')} · ${t(currentLang, 'metaSimp')} ${f.hasSimp ? '✅' : t(currentLang, 'metaMissing')}</span>`,
   ].join('');
+}
+
+function renderResultSummary() {
+  if (!lastStats) return;
+  const stats = lastStats;
+  const pctSaved = Math.max(0, Math.round((1 - stats.newSize / stats.origSize) * 100));
+  $('resOrigSize').textContent = fmtBytes(stats.origSize);
+  $('resNewSize').textContent = fmtBytes(stats.newSize);
+  $('resSaved').textContent = `-${pctSaved}%`;
+
+  const badges = [];
+  badges.push(stats.q2Valid
+    ? `<span class="ok-badge">${t(currentLang, 'badgeQ2Ok')}</span>`
+    : `<span class="warn-badge">⚠️ ${stats.q2Error}</span>`);
+  badges.push(stats.newSize <= 6 * 1024 * 1024
+    ? `<span class="ok-badge">${t(currentLang, 'badgeThemeOk')}</span>`
+    : `<span class="warn-badge">${t(currentLang, 'badgeThemeWarn')}</span>`);
+  badges.push(stats.newSize <= 16 * 1024 * 1024
+    ? `<span class="ok-badge">${t(currentLang, 'badgeLimitOk')}</span>`
+    : `<span class="warn-badge">${t(currentLang, 'badgeLimitWarn')}</span>`);
+  $('resBadges').innerHTML = badges.join('');
+
+  $('resDetails').textContent = t(currentLang, 'detailLine', {
+    og: stats.origGlyphs.toLocaleString(),
+    ng: stats.newGlyphs.toLocaleString(),
+    mc: stats.mappedChars.toLocaleString(),
+    asc: stats.newAsc,
+    desc: stats.newDesc,
+    upm: stats.upm,
+    ms: lastDurationMs,
+  });
 }
 
 async function applyPreviewFont(bytes) {
@@ -52,6 +138,7 @@ async function handleFile(file) {
   $('resultCard').classList.add('hidden');
   $('downloadBtn').classList.add('hidden');
   lastOutputBytes = null;
+  lastStats = null;
   try {
     const buf = await file.arrayBuffer();
     const info = inspectFont(buf);
@@ -110,14 +197,12 @@ dropZone.addEventListener('drop', (e) => {
 
 $('faceSelect').addEventListener('change', renderFaceMeta);
 
-// Preset radio visual highlight
 $('presetGroup').addEventListener('change', () => {
   document.querySelectorAll('.preset').forEach((el) => {
     el.classList.toggle('active', el.querySelector('input').checked);
   });
 });
 
-// Music folder filename scanner (extracts unique characters without reading audio data)
 $('scanFolderBtn').addEventListener('click', () => $('folderInput').click());
 $('folderInput').addEventListener('change', (e) => {
   const files = [...(e.target.files || [])];
@@ -130,10 +215,10 @@ $('folderInput').addEventListener('change', (e) => {
     }
   }
   $('extraChars').value = [...uniq].join('');
-  $('scanNote').textContent = `已掃描 ${files.length} 個檔案名稱，共收集 ${uniq.size} 個額外非 ASCII 字元`;
+  lastScanStats = { files: files.length, chars: uniq.size };
+  $('scanNote').textContent = t(currentLang, 'scanDone', lastScanStats);
 });
 
-// Dark/Light Q2 screen toggle
 document.querySelectorAll('.chip').forEach((btn) => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.chip').forEach((b) => b.classList.remove('active'));
@@ -144,12 +229,11 @@ document.querySelectorAll('.chip').forEach((btn) => {
   });
 });
 
-// Trim action
 $('trimBtn').addEventListener('click', async () => {
   if (!loadedBuffer) return;
   showError('');
   $('trimBtn').disabled = true;
-  $('trimBtn').textContent = '裁剪中...';
+  $('trimBtn').textContent = t(currentLang, 'trimming');
   await new Promise((r) => setTimeout(r, 20));
   try {
     const preset = document.querySelector('input[name="preset"]:checked').value;
@@ -161,32 +245,11 @@ $('trimBtn').addEventListener('click', async () => {
 
     const t0 = performance.now();
     const res = subsetTTF(loadedBuffer, { faceIndex, codepoints, stripHinting, scalePct });
-    const dt = Math.round(performance.now() - t0);
+    lastDurationMs = Math.round(performance.now() - t0);
     lastOutputBytes = res.bytes;
+    lastStats = res.stats;
 
-    const { stats } = res;
-    const pctSaved = Math.max(0, Math.round((1 - stats.newSize / stats.origSize) * 100));
-    $('resOrigSize').textContent = fmtBytes(stats.origSize);
-    $('resNewSize').textContent = fmtBytes(stats.newSize);
-    $('resSaved').textContent = `-${pctSaved}%`;
-
-    const badges = [];
-    badges.push(stats.q2Valid
-      ? `<span class="ok-badge">✅ Q2 Pod SFNT 驗證通過</span>`
-      : `<span class="warn-badge">⚠️ ${stats.q2Error}</span>`);
-    badges.push(stats.newSize <= 6 * 1024 * 1024
-      ? `<span class="ok-badge">✅ 支援 Theme Fonts (≤ 6 MiB)</span>`
-      : `<span class="warn-badge">超過 6 MiB（僅套用 default.ttf）</span>`);
-    badges.push(stats.newSize <= 16 * 1024 * 1024
-      ? `<span class="ok-badge">✅ 符合 Toolbox 16 MiB 上限</span>`
-      : `<span class="warn-badge">⚠️ 超過 16 MiB 上限</span>`);
-    $('resBadges').innerHTML = badges.join('');
-
-    $('resDetails').textContent =
-      `字形：${stats.origGlyphs.toLocaleString()} → ${stats.newGlyphs.toLocaleString()} · ` +
-      `收錄字元：${stats.mappedChars.toLocaleString()} · ` +
-      `度量：asc ${stats.newAsc} / desc ${stats.newDesc} (UPM ${stats.upm}) · 耗時 ${dt} ms`;
-
+    renderResultSummary();
     $('resultCard').classList.remove('hidden');
     $('downloadBtn').classList.remove('hidden');
 
@@ -195,7 +258,7 @@ $('trimBtn').addEventListener('click', async () => {
     showError(err.message || String(err));
   } finally {
     $('trimBtn').disabled = false;
-    $('trimBtn').textContent = '開始裁剪 / Trim for Q2';
+    $('trimBtn').textContent = t(currentLang, 'trimBtn');
   }
 });
 
@@ -212,3 +275,6 @@ $('downloadBtn').addEventListener('click', () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 });
+
+initLangBar();
+applyLanguage(currentLang);

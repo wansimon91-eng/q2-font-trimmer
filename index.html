@@ -1,30 +1,32 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Q2 Font Trimmer — Shanling Q2 / Q2 Pod 字體裁剪工具</title>
+  <title>Q2 Font Trimmer — Shanling Q2 / Q2 Pod Font Subsetter</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="app">
+    <nav class="lang-bar" id="langBar" aria-label="Language selector"></nav>
+
     <header class="hero">
-      <div class="badge">100% Local · Zero Upload · GitHub Pages</div>
+      <div class="badge" data-i18n="badge">100% Local · Zero Upload · Open Source</div>
       <h1>Q2 Font Trimmer</h1>
-      <p class="subtitle">
-        專為 <strong>Shanling Q2 / Q2 Pod</strong> 打造的純前端 TrueType 字體裁剪與縮放工具。<br />
-        將 10–25 MB 電腦字體壓縮至 ~2–5 MB，自動對齊 Q2 原生顯示比例，完全在瀏覽器本機運算不上傳任何檔案。
+      <p class="subtitle" data-i18n-html="subtitle">
+        Client-side TrueType font subsetter &amp; scale normalizer for <strong>Shanling Q2 / Q2 Pod</strong>.<br />
+        Shrink 10–25 MB desktop fonts to ~2–5 MB with Q2-native sizing — runs 100% locally in your browser.
       </p>
     </header>
 
     <main class="grid">
       <section class="panel">
-        <h2>1. 載入字體 / Load Font (.ttf / .ttc)</h2>
+        <h2 data-i18n="step1">1. Load Font (.ttf / .ttc)</h2>
         <div id="dropZone" class="drop-zone" tabindex="0">
           <input type="file" id="fileInput" accept=".ttf,.ttc,.otf" hidden />
           <div class="drop-icon">Aa</div>
-          <div class="drop-title">拖曳 `.ttf` / `.ttc` 字體到這裡，或點擊選擇檔案</div>
-          <div class="drop-hint">所有運算皆在你的瀏覽器本機進行，不會上傳至任何伺服器</div>
+          <div class="drop-title" data-i18n="dropTitle">Drag &amp; drop a .ttf / .ttc font here, or click to browse</div>
+          <div class="drop-hint" data-i18n="dropHint">All processing runs locally in your browser — no files are ever uploaded</div>
         </div>
 
         <div id="fontInfo" class="info-card hidden">
@@ -33,7 +35,7 @@
             <span class="pill" id="fontFileSize"></span>
           </div>
           <div id="facePickerWrap" class="field hidden">
-            <label for="faceSelect">TTC 字體集面相 / Collection Face</label>
+            <label for="faceSelect" data-i18n="faceLabel">Collection Face (.ttc)</label>
             <select id="faceSelect"></select>
           </div>
           <div class="meta-grid" id="fontMeta"></div>
@@ -41,72 +43,72 @@
 
         <div id="errorBox" class="alert error hidden"></div>
 
-        <h2>2. 選擇裁剪字集 / Character Preset</h2>
+        <h2 data-i18n="step2">2. Character Preset</h2>
         <div class="presets" id="presetGroup">
           <label class="preset active">
             <input type="radio" name="preset" value="compact" checked />
-            <div class="preset-title">Compact 繁簡常用 + 日文 <span class="tag rec">推薦 ~2 MB</span></div>
-            <div class="preset-desc">Big5 常用繁體 + GB2312 一級簡體 + 假名/注音 + ASCII/符號（6,722 漢字，支援 Theme Fonts ≤ 6 MiB）</div>
+            <div class="preset-title"><span data-i18n="pCompactTitle">Compact TC / SC + Japanese</span> <span class="tag rec" data-i18n="pCompactTag">Recommended ~2 MB</span></div>
+            <div class="preset-desc" data-i18n="pCompactDesc">Big5 Level 1 + GB2312 Level 1 (6,722 Hanzi) + Kana / Bopomofo + ASCII &amp; UI symbols (fits Theme Fonts ≤ 6 MiB)</div>
           </label>
           <label class="preset">
             <input type="radio" name="preset" value="compact-kr" />
-            <div class="preset-title">Compact 繁簡 + 日文 + 韓文 <span class="tag">~2.8 MB</span></div>
-            <div class="preset-desc">上述全部 + KS X 1001 常用韓文音節（2,350 字）</div>
+            <div class="preset-title"><span data-i18n="pCompactKrTitle">Compact TC / SC + JP + Korean</span> <span class="tag" data-i18n="pCompactKrTag">~2.8 MB</span></div>
+            <div class="preset-desc" data-i18n="pCompactKrDesc">All of the above + 2,350 common KS X 1001 Hangul syllables</div>
           </label>
           <label class="preset">
             <input type="radio" name="preset" value="full-cjk" />
-            <div class="preset-title">Full CJK 完整漢字 + 日文 <span class="tag">~5–6 MB</span></div>
-            <div class="preset-desc">完整 CJK Unified Ideographs（20,992 漢字）+ 假名/標點/英數</div>
+            <div class="preset-title"><span data-i18n="pFullTitle">Full CJK + Japanese</span> <span class="tag" data-i18n="pFullTag">~5–6 MB</span></div>
+            <div class="preset-desc" data-i18n="pFullDesc">Complete CJK Unified Ideographs (20,992 Hanzi) + Kana, punctuation &amp; ASCII</div>
           </label>
           <label class="preset">
             <input type="radio" name="preset" value="full-cjk-kr" />
-            <div class="preset-title">Full CJK + 韓文 <span class="tag">~6–7 MB</span></div>
-            <div class="preset-desc">完整 20,992 漢字 + 日文 + 常用韓文音節</div>
+            <div class="preset-title"><span data-i18n="pFullKrTitle">Full CJK + Korean</span> <span class="tag" data-i18n="pFullKrTag">~6–7 MB</span></div>
+            <div class="preset-desc" data-i18n="pFullKrDesc">Complete 20,992 Hanzi + Japanese + 2,350 common Hangul syllables</div>
           </label>
           <label class="preset">
             <input type="radio" name="preset" value="latin" />
-            <div class="preset-title">Latin Only 純西文 <span class="tag">&lt; 0.3 MB</span></div>
-            <div class="preset-desc">僅保留 ASCII、Latin-1/Ext-A 與 UI 符號（適合搭配獨立 CJK Font 使用）</div>
+            <div class="preset-title"><span data-i18n="pLatinTitle">Latin Only</span> <span class="tag" data-i18n="pLatinTag">&lt; 0.3 MB</span></div>
+            <div class="preset-desc" data-i18n="pLatinDesc">ASCII, Latin-1 / Ext-A &amp; UI symbols only (ideal to pair with a separate CJK Font)</div>
           </label>
         </div>
 
         <div class="field">
           <div class="field-head">
-            <label for="extraChars">額外保留字元 / Extra Characters（選填）</label>
-            <button type="button" id="scanFolderBtn" class="btn-ghost">掃描音樂資料夾檔名</button>
+            <label for="extraChars" data-i18n="extraLabel">Extra Characters (Optional)</label>
+            <button type="button" id="scanFolderBtn" class="btn-ghost" data-i18n="scanBtn">Scan Music Folder Filenames</button>
             <input type="file" id="folderInput" webkitdirectory multiple hidden />
           </div>
-          <textarea id="extraChars" rows="2" placeholder="可貼上額外想保留的生僻字／歌名，或點右上角掃描你的 Music 資料夾檔名..."></textarea>
+          <textarea id="extraChars" rows="2" data-i18n-placeholder="extraPlaceholder" placeholder="Paste rare characters or song titles to keep, or scan your Music folder filenames..."></textarea>
           <div id="scanNote" class="hint-text"></div>
         </div>
 
-        <h2>3. Q2 顯示比例與最佳化 / Scale &amp; Optimize</h2>
+        <h2 data-i18n="step3">3. Q2 Scale &amp; Optimization</h2>
         <div class="options-row">
           <div class="field">
-            <label for="scaleSelect">Q2 字體大小校正 / Font Scale</label>
+            <label for="scaleSelect" data-i18n="scaleLabel">Q2 Font Size Calibration</label>
             <select id="scaleSelect">
-              <option value="100" selected>Auto (Q2 Native 100%) — 自動修正電腦字體偏小</option>
-              <option value="0">Original — 保留原字體度量不修改</option>
-              <option value="90">Small (90%)</option>
-              <option value="115">Large (115%)</option>
-              <option value="130">Extra Large (130%)</option>
+              <option value="100" selected data-i18n="scale100">Auto (Q2 Native 100%) — Fix desktop fonts looking too small</option>
+              <option value="0" data-i18n="scale0">Original — Keep original font metrics untouched</option>
+              <option value="90" data-i18n="scale90">Small (90%)</option>
+              <option value="115" data-i18n="scale115">Large (115%)</option>
+              <option value="130" data-i18n="scale130">Extra Large (130%)</option>
             </select>
           </div>
         </div>
         <label class="checkbox">
           <input type="checkbox" id="stripHinting" checked />
-          <span>移除 Hinting 與無用 OpenType 表（<code>GSUB</code>/<code>GPOS</code>/<code>vhea</code> 等，額外省 20–35% 體積）</span>
+          <span data-i18n-html="stripHinting">Strip hinting &amp; unused OpenType tables (<code>GSUB</code>/<code>GPOS</code>/<code>vhea</code>, saves 20–35%)</span>
         </label>
 
         <div class="actions">
-          <button type="button" id="trimBtn" class="btn-primary" disabled>開始裁剪 / Trim for Q2</button>
-          <button type="button" id="downloadBtn" class="btn-success hidden">下載 Q2 字體 (.ttf)</button>
+          <button type="button" id="trimBtn" class="btn-primary" disabled data-i18n="trimBtn">Trim for Q2</button>
+          <button type="button" id="downloadBtn" class="btn-success hidden" data-i18n="downloadBtn">Download Q2 Font (.ttf)</button>
         </div>
       </section>
 
       <section class="panel preview-panel">
         <div class="preview-header">
-          <h2>Q2 實機 1:1 預覽 (375×320)</h2>
+          <h2 data-i18n="previewTitle">Q2 1:1 Screen Preview (375×320)</h2>
           <div class="theme-toggle">
             <button type="button" class="chip active" data-theme="dark">Dark</button>
             <button type="button" class="chip" data-theme="light">Light</button>
@@ -130,26 +132,26 @@
                 <span class="q2-sub" id="prevLine3">Artist 歌手名 · Album 專輯</span>
               </div>
               <div class="q2-input-row">
-                <input id="customPreviewText" type="text" value="試打任意文字測試缺字 0123" aria-label="Preview test text" />
+                <input id="customPreviewText" type="text" value="Type any text to test missing glyphs 0123" aria-label="Preview test text" />
               </div>
             </div>
           </div>
         </div>
 
         <div id="resultCard" class="result-card hidden">
-          <h3>裁剪結果 / Output Summary</h3>
+          <h3 data-i18n="resultTitle">Output Summary</h3>
           <div class="size-compare">
             <div>
-              <div class="stat-label">原始大小</div>
+              <div class="stat-label" data-i18n="origSize">Original</div>
               <div class="stat-val" id="resOrigSize">—</div>
             </div>
             <div class="arrow">→</div>
             <div>
-              <div class="stat-label">裁剪後大小</div>
+              <div class="stat-label" data-i18n="newSize">Trimmed</div>
               <div class="stat-val accent" id="resNewSize">—</div>
             </div>
             <div>
-              <div class="stat-label">節省空間</div>
+              <div class="stat-label" data-i18n="saved">Saved</div>
               <div class="stat-val good" id="resSaved">—</div>
             </div>
           </div>
@@ -158,18 +160,18 @@
         </div>
 
         <div class="tips">
-          <h3>使用方式（搭配 Q2 Toolbox）</h3>
+          <h3 data-i18n="tipsTitle">How to Install (Q2 Toolbox)</h3>
           <ol>
-            <li>將下載的 <code>*-Q2.ttf</code> 複製到 SD 卡 <code>.toolbox/fonts/</code>。</li>
-            <li>在 Q2 打開 <strong>Toolbox → Fonts → System Font</strong> 選擇該字體。</li>
-            <li>若檔案 ≤ 6 MB，可同時開啟 <strong>Theme Fonts</strong> 讓所有主題粗體與 Classic 一起套用！</li>
+            <li data-i18n-html="tip1">Copy the downloaded <code>*-Q2-*.ttf</code> to <code>.toolbox/fonts/</code> on your SD card.</li>
+            <li data-i18n-html="tip2">On your Q2, open <strong>Toolbox → Fonts → System Font</strong> and select it.</li>
+            <li data-i18n-html="tip3">If the file is ≤ 6 MB, you can also enable <strong>Theme Fonts</strong> so Modern bold &amp; Classic match!</li>
           </ol>
         </div>
       </section>
     </main>
 
     <footer>
-      <span>Q2 Font Trimmer · Pure JS TrueType Subsetter · Runs 100% locally in your browser</span>
+      <span data-i18n="footer">Q2 Font Trimmer · Pure JS TrueType Subsetter · Runs 100% locally in your browser</span>
     </footer>
   </div>
 
