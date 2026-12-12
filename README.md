@@ -1,7 +1,5 @@
 # Q2 Font Trimmer
 
-**Live Web App:** https://wansimon91-eng.github.io/q2-font-trimmer/
-
 A zero-install, 100% browser-based TrueType (`.ttf` / `.ttc`) font subsetter and vertical-metric normalizer designed for **Shanling Q2 / Q2 Pod** (and compatible with **Q2 Toolbox**).
 
 Desktop CJK fonts (such as PingFang, Noto Sans CJK, LXGW WenKai, DynaFont, etc.) are typically 10–25 MB and often render ~20% smaller on Q2 Pod due to taller `hhea` line metrics. **Q2 Font Trimmer** shrinks them down to **~2–5 MB** in milliseconds so they fit comfortably within Q2's **128 MB RAM**, **6 MiB Theme Fonts limit**, and **`/mnt/data`** storage — while keeping every character you need.
