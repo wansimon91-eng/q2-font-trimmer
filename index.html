@@ -4,14 +4,19 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Q2 Font Trimmer — Shanling Q2 / Q2 Pod Font Subsetter</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <div class="app">
-    <nav class="lang-bar" id="langBar" aria-label="Language selector"></nav>
+    <nav class="lang-bar" id="langBar" aria-label="Language selector">
+      <button type="button" class="lang-btn active" data-lang="en">English</button>
+      <button type="button" class="lang-btn" data-lang="zh-Hant">繁體中文</button>
+      <button type="button" class="lang-btn" data-lang="zh-Hans">简体中文</button>
+      <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+      <button type="button" class="lang-btn" data-lang="ko">한국어</button>
+    </nav>
 
     <header class="hero">
-      <div class="badge" data-i18n="badge">100% Local · Zero Upload · Open Source</div>
       <h1>Q2 Font Trimmer</h1>
       <p class="subtitle" data-i18n-html="subtitle">
         Client-side TrueType font subsetter &amp; scale normalizer for <strong>Shanling Q2 / Q2 Pod</strong>.<br />
@@ -108,7 +113,7 @@
 
       <section class="panel preview-panel">
         <div class="preview-header">
-          <h2 data-i18n="previewTitle">Q2 1:1 Screen Preview (375×320)</h2>
+          <h2 data-i18n="previewTitle">Screen Preview</h2>
           <div class="theme-toggle">
             <button type="button" class="chip active" data-theme="dark">Dark</button>
             <button type="button" class="chip" data-theme="light">Light</button>
@@ -175,6 +180,6 @@
     </footer>
   </div>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </body>
 </html>
