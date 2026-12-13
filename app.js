@@ -80,6 +80,31 @@ function initLangBar() {
   }
 }
 
+function computeEffectiveSpan(upm, origAsc, origDesc, scalePct) {
+  if (scalePct > 0) {
+    return Math.max(16, Math.min(32000, Math.round(upm * (299 / 256) * (100 / scalePct))));
+  }
+  const span = origAsc - origDesc;
+  return span > 0 ? span : Math.round(upm * (299 / 256));
+}
+
+// Match Q2 Pod's stb_truetype scaling (pixelHeight / (ascent - descent)) in CSS
+// where CSS font-size scales by (fontSize / UPM): cssPx = q2Px * UPM / effSpan.
+function updatePreviewScale() {
+  let factor = 256 / 299; // Q2 stock default ratio
+  if (loadedInfo) {
+    const idx = parseInt($('faceSelect').value || '0', 10);
+    const f = loadedInfo.faces[idx] || loadedInfo.faces[0];
+    const scalePct = parseInt($('scaleSelect').value || '100', 10);
+    const effSpan = computeEffectiveSpan(f.upm, f.ascent, f.descent, scalePct);
+    factor = f.upm / effSpan;
+  }
+  const sc = $('q2Screen');
+  sc.style.setProperty('--q2-title-px', `${(20 * factor).toFixed(2)}px`);
+  sc.style.setProperty('--q2-sub-px', `${(15 * factor).toFixed(2)}px`);
+  sc.style.setProperty('--q2-input-px', `${(17 * factor).toFixed(2)}px`);
+}
+
 function renderFaceMeta() {
   if (!loadedInfo) return;
   const idx = parseInt($('faceSelect').value || '0', 10);
@@ -92,6 +117,7 @@ function renderFaceMeta() {
     `<span>UPM ${f.upm} (${f.spanRatio.toFixed(2)}× · ${ratioNote})</span>`,
     `<span>${t(currentLang, 'metaTrad')} ${f.hasTrad ? '✅' : t(currentLang, 'metaMissing')} · ${t(currentLang, 'metaSimp')} ${f.hasSimp ? '✅' : t(currentLang, 'metaMissing')}</span>`,
   ].join('');
+  updatePreviewScale();
 }
 
 function renderResultSummary() {
@@ -196,6 +222,7 @@ dropZone.addEventListener('drop', (e) => {
 });
 
 $('faceSelect').addEventListener('change', renderFaceMeta);
+$('scaleSelect').addEventListener('change', updatePreviewScale);
 
 $('presetGroup').addEventListener('change', () => {
   document.querySelectorAll('.preset').forEach((el) => {
@@ -278,3 +305,4 @@ $('downloadBtn').addEventListener('click', () => {
 
 initLangBar();
 applyLanguage(currentLang);
+updatePreviewScale();
