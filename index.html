@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Q2 Font Trimmer — Shanling Q2 / Q2 Pod Font Subsetter</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
 </head>
 <body>
   <div class="app">
@@ -138,10 +138,13 @@
               </div>
               <div class="q2-input-row">
                 <input id="customPreviewText" type="text" value="Type any text to test missing glyphs 0123" aria-label="Preview test text" />
+                <div id="customPreviewRender" class="q2-custom-render hidden"></div>
               </div>
             </div>
           </div>
         </div>
+
+        <div id="previewCoverage" class="preview-coverage"></div>
 
         <div id="resultCard" class="result-card hidden">
           <h3 data-i18n="resultTitle">Output Summary</h3>
@@ -180,6 +183,6 @@
     </footer>
   </div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

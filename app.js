@@ -61,6 +61,7 @@ function applyLanguage(lang) {
 
   renderFaceMeta();
   renderResultSummary();
+  renderPreviewCoverage();
   if (lastScanStats) {
     $('scanNote').textContent = t(currentLang, 'scanDone', lastScanStats);
   }
@@ -105,6 +106,107 @@ function updatePreviewScale() {
   sc.style.setProperty('--q2-input-px', `${(17 * factor).toFixed(2)}px`);
 }
 
+function getPreviewLines() {
+  return [
+    { id: 'prevLine1', text: 'Aa 繁體 简体 日本語 한국어' },
+    { id: 'prevLine2', text: t(currentLang, 'previewLine2') },
+    { id: 'prevLine3', text: t(currentLang, 'previewLine3') },
+  ];
+}
+
+function getSelectedPreset() {
+  return document.querySelector('input[name="preset"]:checked')?.value || 'compact';
+}
+
+function getActiveFaceCodepoints() {
+  if (!loadedInfo) return null;
+  const idx = parseInt($('faceSelect').value || '0', 10);
+  const f = loadedInfo.faces[idx] || loadedInfo.faces[0];
+  return f?.codepoints || null;
+}
+
+function renderMaskedLine(el, text, allowedSet, fontCodepoints) {
+  el.textContent = '';
+  const frag = document.createDocumentFragment();
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    if (cp <= 0x20) {
+      frag.appendChild(document.createTextNode(ch));
+      continue;
+    }
+    const inPreset = allowedSet.has(cp);
+    const inFont = !fontCodepoints || fontCodepoints.has(cp);
+    if (inPreset && inFont) {
+      frag.appendChild(document.createTextNode(ch));
+    } else {
+      const span = document.createElement('span');
+      span.className = 'missing-glyph';
+      span.textContent = '□';
+      span.title = t(currentLang, inPreset ? 'missingFontTip' : 'missingPresetTip', { ch });
+      frag.appendChild(span);
+    }
+  }
+  el.appendChild(frag);
+}
+
+function renderPreviewCoverage() {
+  const preset = getSelectedPreset();
+  const extra = $('extraChars').value;
+  const allowedSet = buildCharset(preset, extra);
+  const fontCodepoints = getActiveFaceCodepoints();
+
+  for (const line of getPreviewLines()) {
+    const el = $(line.id);
+    if (el) renderMaskedLine(el, line.text, allowedSet, fontCodepoints);
+  }
+
+  // Check custom preview input for missing characters
+  const customText = $('customPreviewText').value || '';
+  const missingUnique = [];
+  const seen = new Set();
+  for (const ch of customText) {
+    const cp = ch.codePointAt(0);
+    if (cp <= 0x20 || seen.has(ch)) continue;
+    const inPreset = allowedSet.has(cp);
+    const inFont = !fontCodepoints || fontCodepoints.has(cp);
+    if (!inPreset || !inFont) {
+      seen.add(ch);
+      missingUnique.push(ch);
+    }
+  }
+  const renderEl = $('customPreviewRender');
+  if (renderEl) {
+    if (missingUnique.length > 0) {
+      const shown = missingUnique.slice(0, 12).join(' ') + (missingUnique.length > 12 ? '…' : '');
+      renderEl.textContent = t(currentLang, 'customMissingNote', {
+        count: missingUnique.length,
+        chars: shown,
+      });
+      renderEl.classList.remove('hidden');
+    } else {
+      renderEl.textContent = '';
+      renderEl.classList.add('hidden');
+    }
+  }
+
+  // Coverage summary pills under the Q2 bezel
+  const covEl = $('previewCoverage');
+  if (covEl) {
+    const hasCJK = preset !== 'latin';
+    const hasJP = preset !== 'latin';
+    const hasKR = preset === 'compact-kr' || preset === 'full-cjk-kr';
+    const items = [
+      { key: 'covLatin', on: true },
+      { key: 'covCJK', on: hasCJK },
+      { key: 'covJP', on: hasJP },
+      { key: 'covKR', on: hasKR },
+    ];
+    covEl.innerHTML = items
+      .map((it) => `<span class="cov-pill ${it.on ? 'on' : 'off'}">${it.on ? '✓' : '✕'} ${t(currentLang, it.key)}</span>`)
+      .join('');
+  }
+}
+
 function renderFaceMeta() {
   if (!loadedInfo) return;
   const idx = parseInt($('faceSelect').value || '0', 10);
@@ -118,6 +220,7 @@ function renderFaceMeta() {
     `<span>${t(currentLang, 'metaTrad')} ${f.hasTrad ? '✅' : t(currentLang, 'metaMissing')} · ${t(currentLang, 'metaSimp')} ${f.hasSimp ? '✅' : t(currentLang, 'metaMissing')}</span>`,
   ].join('');
   updatePreviewScale();
+  renderPreviewCoverage();
 }
 
 function renderResultSummary() {
@@ -196,6 +299,7 @@ async function handleFile(file) {
     loadedInfo = null;
     $('fontInfo').classList.add('hidden');
     $('trimBtn').disabled = true;
+    renderPreviewCoverage();
     showError(err.message || String(err));
   }
 }
@@ -228,7 +332,11 @@ $('presetGroup').addEventListener('change', () => {
   document.querySelectorAll('.preset').forEach((el) => {
     el.classList.toggle('active', el.querySelector('input').checked);
   });
+  renderPreviewCoverage();
 });
+
+$('extraChars').addEventListener('input', renderPreviewCoverage);
+$('customPreviewText').addEventListener('input', renderPreviewCoverage);
 
 $('scanFolderBtn').addEventListener('click', () => $('folderInput').click());
 $('folderInput').addEventListener('change', (e) => {
@@ -244,6 +352,7 @@ $('folderInput').addEventListener('change', (e) => {
   $('extraChars').value = [...uniq].join('');
   lastScanStats = { files: files.length, chars: uniq.size };
   $('scanNote').textContent = t(currentLang, 'scanDone', lastScanStats);
+  renderPreviewCoverage();
 });
 
 document.querySelectorAll('.chip').forEach((btn) => {
@@ -263,8 +372,8 @@ $('trimBtn').addEventListener('click', async () => {
   $('trimBtn').textContent = t(currentLang, 'trimming');
   await new Promise((r) => setTimeout(r, 20));
   try {
-    const preset = document.querySelector('input[name="preset"]:checked').value;
-    const extra = $('extraChars').value + $('customPreviewText').value;
+    const preset = getSelectedPreset();
+    const extra = $('extraChars').value;
     const codepoints = buildCharset(preset, extra);
     const faceIndex = parseInt($('faceSelect').value || '0', 10);
     const stripHinting = $('stripHinting').checked;
@@ -306,3 +415,4 @@ $('downloadBtn').addEventListener('click', () => {
 initLangBar();
 applyLanguage(currentLang);
 updatePreviewScale();
+renderPreviewCoverage();

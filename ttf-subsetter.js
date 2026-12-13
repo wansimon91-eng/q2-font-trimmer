@@ -199,6 +199,7 @@ export function inspectFont(arrayBuffer) {
       spanRatio: (ascent - descent) / upm,
       numGlyphs,
       numCodepoints: cm.size,
+      codepoints: new Set(cm.keys()),
       hasCJK,
       hasTrad,
       hasSimp,
